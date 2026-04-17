@@ -40,6 +40,18 @@ export class BaseService {
     }
   }
 
+  protected setToken(token: string) {
+    if (import.meta.client && typeof token === 'string' && token.trim()) {
+      localStorage.setItem(this.tokenStorageKey, token);
+    }
+  }
+
+  protected clearToken() {
+    if (import.meta.client) {
+      localStorage.removeItem(this.tokenStorageKey);
+    }
+  }
+
   async request<T>(url: string, method: string, params: object = {}): Promise<T> {
     const token = this.readToken();
 
@@ -72,6 +84,9 @@ export class BaseService {
         case 422:
         case 429:
           throw new Error(data?.message || "Validation or Request Error");
+        case 401:
+          this.clearToken();
+          throw new Error("Session expired, please login again.");
         case 500:
           throw new Error("Server error. Please try again or contact the administrator.");
         default:

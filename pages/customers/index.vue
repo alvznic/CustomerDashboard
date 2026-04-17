@@ -3,7 +3,7 @@
     <div class="sm:flex sm:items-center">
       <div class="sm:flex-auto">
         <h1 class="text-base font-semibold text-gray-900">Customers</h1>
-        <p class="mt-2 text-sm text-gray-700">A list of all the customers in your account including their name, email, and company.</p>
+        <p class="mt-2 text-sm text-gray-700">A list of all the customers in your account including their name and email.</p>
       </div>
     </div>
 
@@ -11,7 +11,7 @@
       <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div>
     </div>
 
-    <div v-else-if="error" class="mt-8 rounded-md bg-red-50 p-4">
+    <div v-else-if="error && error.message !== 'Session expired, please login again.'" class="mt-8 rounded-md bg-red-50 p-4">
       <p class="text-sm text-red-700">{{ error.message }}</p>
     </div>
 
@@ -24,8 +24,6 @@
                 <tr>
                   <th scope="col" class="py-3.5 pl-4 pr-3 text-left text-sm font-semibold text-gray-900 sm:pl-6">Name</th>
                   <th scope="col" class="px-3 py-3.5 text-left text-sm font-semibold text-gray-900">Email</th>
-                  <th scope="col" class="px-3 py-3.5 text-left text-sm font-semibold text-gray-900">Company</th>
-                  <th scope="col" class="px-3 py-3.5 text-left text-sm font-semibold text-gray-900">Website</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-gray-200 bg-white">
@@ -35,12 +33,6 @@
                   </td>
                   <td class="whitespace-nowrap px-3 py-4 text-sm text-gray-500">
                     {{ user.email }}
-                  </td>
-                  <td class="whitespace-nowrap px-3 py-4 text-sm text-gray-500">
-                    {{ user.company?.name || 'N/A' }}
-                  </td>
-                  <td class="whitespace-nowrap px-3 py-4 text-sm text-gray-500">
-                    {{ user.website }}
                   </td>
                 </tr>
               </tbody>
@@ -53,14 +45,25 @@
 </template>
 
 <script setup lang="ts">
+import { watch } from 'vue';
 import { TeamService, type Customer } from '~/api/Team/TeamService';
+
+definePageMeta({
+  middleware: 'auth'
+})
 
 const teamService = new TeamService();
 
-const { data: customers, pending, error } = await useAsyncData<Customer[]>('customers', async () => 
-    (await teamService.getTeams()) as Customer[],
+const { data: customers, pending, error } = await useAsyncData<Customer[]>('customers', () =>
+    teamService.getCustomers(),
   {
     default: () => [],
   }
 );
+
+watch(error, (newError) => {
+  if (newError?.message === 'Session expired, please login again.') {
+    navigateTo('/login');
+  }
+});
 </script>
